@@ -23,7 +23,22 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple, Mapping
 
 from Musicreater import SingleNote, SoundAtmos
 
+from .exceptions import MidiTextParseError
 
+def midifile_text_parse(text: str, encode_coding: str = "latin1", decode_coding: str = "utf-8")  -> str:
+
+    try:
+        return (
+            text.encode(encode_coding).decode(decode_coding)
+            if decode_coding
+            else text
+        )
+    except UnicodeDecodeError as e:
+        raise MidiTextParseError(
+            "无法使用`{}`解码歌词字串`{}`".format(
+                decode_coding, text
+            )
+        ) from e
 
 def panning_2_rotation_linear(pan_: float) -> float:
     """

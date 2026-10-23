@@ -53,11 +53,12 @@ from .constants import (
 from .exceptions import (
     NoteOnOffMismatchError,
     ChannelOverFlowError,
-    LyricMismatchError,
+    MidiTextParseError,
 )
 from .utils import (
     panning_2_rotation_trigonometric,
     midi_msgs_to_noteinfo,
+    midifile_text_parse,
 )
 
 
@@ -78,7 +79,7 @@ class MidiImportConfig(PluginConfig):
     midi_charset: str = "latin1"
     string_encoding: str = "utf-8"  # 默认歌词编码
     """
-    默认字串编码，设定为空时不对原 Midi 中的字符串二次编码
+    默认字串编码，设定为空时不对原 Midi 中的字符串进行解码
     """
 
     # 对照表，此处 None 值在下边 post init 函数中有处理
@@ -331,10 +332,8 @@ class MidiImport2MusicPlugin(MusicInputPluginBase):
                 tk0 = []
                 for msg in mido.midifiles.tracks._to_abstime(track_0):
                     if msg.type == "track_name":
-                        music_name = (
-                            msg.name.encode("latin1").decode(config.string_encoding)
-                            if config.string_encoding
-                            else msg.name
+                        music_name = midifile_text_parse(
+                            msg.name, config.midi_charset, config.string_encoding
                         )
                     elif (msg.type == "set_tempo") or (msg.type == "sysex"):
                         tk0.append(msg)
@@ -439,10 +438,8 @@ class MidiImport2MusicPlugin(MusicInputPluginBase):
                     midi_copyright_list.append(msg.text)
                 elif msg.type == "track_name":
                     # 检测轨道名称事件
-                    midi_track_name_dict[track_no] = (
-                        msg.name.encode("latin1").decode(config.string_encoding)
-                        if config.string_encoding
-                        else msg.name
+                    midi_track_name_dict[track_no] = midifile_text_parse(
+                        msg.name, config.midi_charset, config.string_encoding
                     )
                 elif msg.type == "note_on" and msg.velocity != 0:
                     # 一个音符开始弹奏
@@ -524,10 +521,8 @@ class MidiImport2MusicPlugin(MusicInputPluginBase):
                             ),
                             panning_processing_method=config.panning_processing_function,
                             note_table_replacement=config.note_replacement_table,
-                            lyric_line=(
-                                _lyric.encode("latin1").decode(config.string_encoding)
-                                if config.string_encoding
-                                else _lyric
+                            lyric_line=midifile_text_parse(
+                                _lyric, config.midi_charset, config.string_encoding
                             ),
                         )
 
@@ -583,7 +578,7 @@ class MidiImport2MusicPlugin(MusicInputPluginBase):
                     flush=True,
                 )
             else:
-                raise LyricMismatchError(
+                raise MidiTextParseError(
                     "MIDI 解析产生错误",
                     "歌词解析过程中无法对应音符，已填入的音符仍可能有误",
                     midi_lyric_cache,

@@ -53,7 +53,7 @@ from Musicreater.builtin_plugins.midi_read.constants import (
 )
 from Musicreater.builtin_plugins.midi_read.exceptions import (
     NoteOnOffMismatchError,
-    LyricMismatchError,
+    MidiTextParseError,
 )
 from Musicreater.builtin_plugins.midi_read.utils import (
     volume_2_distance_natural,
@@ -1099,7 +1099,7 @@ class MusicSequence:
                     )
                 )
             else:
-                raise LyricMismatchError(
+                raise MidiTextParseError(
                     "MIDI 解析产生错误",
                     "歌词解析过程中无法对应音符，已填入的音符仍可能有误",
                     lyric_cache,

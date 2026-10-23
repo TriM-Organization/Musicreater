@@ -21,6 +21,7 @@ msct = MusiCreater.import_music(
     Path(input("文件路径：")).resolve(),
     plugin_config=MidiImportConfig(
         divide_tracks_by_volume=True,
+        # string_encoding="gb18030",
     ),
 )
 

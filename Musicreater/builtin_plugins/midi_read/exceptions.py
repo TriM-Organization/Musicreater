@@ -17,7 +17,6 @@ Terms & Conditions: License.md in the root directory
 # 若需转载或借鉴 许可声明请查看仓库目录下的 License.md
 
 
-
 from Musicreater.exceptions import MusicreaterOuterlyError
 
 
@@ -61,7 +60,7 @@ class NoteOnOffMismatchError(MidiFormatError):
         super().__init__("音符不匹配：", *args)
 
 
-class LyricMismatchError(MidiFormatError):
+class MidiTextParseError(MidiFormatError):
     """歌词匹配解析错误"""
 
     def __init__(self, *args):
