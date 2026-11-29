@@ -17,9 +17,15 @@ Terms & Conditions: License.md in the root directory
 # 若需转载或借鉴 许可声明请查看仓库目录下的 License.md
 
 from .mcstructure import McstructureExportConfig, NoteDataConvert2CommandPlugin
+from .repeater import (
+    MusicExportToMcstructureWithRepeaterPlayerPlugin,
+    RepeaterMcstructureExportConfig,
+)
 
 
 __all__ = [
     "McstructureExportConfig",
     "NoteDataConvert2CommandPlugin",
+    "MusicExportToMcstructureWithRepeaterPlayerPlugin",
+    "RepeaterMcstructureExportConfig",
 ]
