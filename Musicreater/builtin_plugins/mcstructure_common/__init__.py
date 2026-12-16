@@ -53,6 +53,11 @@ from .packaging import (
 
 @library_plugin("mcstructure_common_lib")
 class McstructureCommonLibPlugin(LibraryPluginBase):
+    """
+    MCSTRUCTURE 共享结构原语库
+    """
+
+
     metainfo = PluginMetaInformation(
         name="MCSTRUCTURE 共享结构原语库",
         author="金羿、玉衡Alioth",

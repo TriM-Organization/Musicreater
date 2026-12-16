@@ -93,12 +93,32 @@ class MineCommand:
             return False
 
 
+
+@library_plugin("track_to_command_plugin")
+class TrackNotesConvert2CommandPlugin(LibraryPluginBase):
+    metainfo = PluginMetaInformation(
+        name="音符数据的基岩版指令支持-音轨",
+        author="金羿、玉衡Alioth",
+        description="从单个轨道的音符数据转换为我的世界指令相关格式",
+        version=(0, 0, 1),
+        type=PluginTypes.LIBRARY,
+        license="Same as Musicreater",
+    )
+
+
+
+
+
 @library_plugin("notedata_to_command_plugin")
 class NoteDataConvert2CommandPlugin(LibraryPluginBase):
+    """
+    音符数据的基岩版指令支持-全曲
+    """
+    
     metainfo = PluginMetaInformation(
-        name="音符数据的基岩版指令支持",
+        name="音符数据的基岩版指令支持-全曲",
         author="金羿、玉衡Alioth",
-        description="从音符数据转换为我的世界指令相关格式",
+        description="从整首曲目的音符数据转换为我的世界指令相关格式",
         version=(0, 0, 1),
         type=PluginTypes.LIBRARY,
         license="Same as Musicreater",

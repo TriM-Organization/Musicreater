@@ -18,7 +18,7 @@ Terms & Conditions: License.md in the root directory
 
 
 from dataclasses import dataclass
-from typing import BinaryIO, Optional, Dict, List, Callable, Tuple, Mapping
+from typing import Dict
 
 
 # 这个类也有很大的优化空间a
@@ -77,6 +77,12 @@ class ProgressBarStyle:
             进度条样式：尚未播放的样子
         played_style: str
             已经播放的样子
+        animate_loop: bool
+            是否开启自定义动画循环
+        animate_circle: Dict[str, Dict[int, str]]
+            定义动画样式
+            Dict[占位符, Dict[截止时间刻, 动画样式字符串]]
+
 
         Returns
         ---------
@@ -173,7 +179,8 @@ def mctick2timestr(mc_tick: int) -> str:
     return "{:0>2d}:{:0>2d}".format(mc_tick // 1200, (mc_tick // 20) % 60)
 
 
+# 此处是新增的实例，注意不要修改默认样式
 DEFAULT_PROGRESSBAR_STYLE = ProgressBarStyle()
 """
-默认的进度条样式
+默认的进度条样式，切勿修改本变量
 """

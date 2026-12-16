@@ -43,6 +43,9 @@ class TerminalSeekerConfig(PluginConfig):
 
 @music_operate_plugin("music_terminal_seeker")
 class TerminalSeekerPlugin(MusicOperatePluginBase):
+    """
+    基于终端的音乐查看器
+    """
 
     metainfo = PluginMetaInformation(
         name="基于终端的音乐查看器",

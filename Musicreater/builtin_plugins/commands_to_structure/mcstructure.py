@@ -90,6 +90,9 @@ class McstructureExportConfig(PluginConfig):
 
 @music_output_plugin("music_to_mcstructure_in_delay_plugin")
 class MusicExportToMcstructureWithDelayPlayerPlugin(MusicOutputPluginBase):
+    """
+    导出全曲至结构（mcstructure结构、延迟播放器）
+    """
 
     metainfo = PluginMetaInformation(
         name="导出全曲至结构（mcstructure结构、延迟播放器）",

@@ -279,3 +279,19 @@ class PluginConfigDumpError(PluginConfigRelatedError):
     def __init__(self, *args):
         """配置文件无法保存"""
         super().__init__("插件配置文件保存错误：", *args)
+
+class ExportError(MusicreaterOuterlyError):
+    """导出错误"""
+
+    def __init__(self, *args):
+        """音乐导出错误"""
+        super().__init__("导出错误 - ", *args)
+
+class EmptyExportError(ExportError):
+    """空导出错误"""
+
+    def __init__(self, *args):
+        """导出错误：空导出"""
+        super().__init__("导出内容为空：", *args)
+
+

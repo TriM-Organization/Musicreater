@@ -103,6 +103,10 @@ class PcmConversionConfig(PluginConfig):
 
 @music_output_plugin("music_to_pcm_plugin")
 class NoteDataConvert2PcmPlugin(MusicOutputPluginBase):
+    """
+    全曲预览播放·PCM（导出Wav）
+    """
+
     metainfo = PluginMetaInformation(
         name="全曲预览播放·PCM",
         author="金羿、鱼旧梦",
