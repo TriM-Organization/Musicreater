@@ -47,7 +47,7 @@ from typing import (
 )
 from enum import Enum
 
-from ._utils import volume_weight_to_sound_distance
+from ._utils import volume_weight_to_sound_distance, true_round
 from .exceptions import (
     SingleNoteDecodeError,
     ParameterTypeError,
@@ -147,6 +147,16 @@ class SoundAtmos:
             self.sound_distance * round(sin(radians(self.sound_azimuth[1])), 8),
             dk1 * round(cos(radians(self.sound_azimuth[0])), 8),
         )
+
+    @property
+    def integer_position_displacement(self) -> Tuple[int, int, int]:
+        """
+        声像位移，位于相对视角的坐标参考系中（^x ^y ^z）的
+        全部提前约分为了整数
+        """
+        return tuple(
+            true_round(x) for x in self.position_displacement
+        )  # pyright: ignore[reportReturnType]
 
     def __repr__(self) -> str:
         return "SoundAtmos(d={}, rV={}, rH={})".format(
@@ -508,7 +518,6 @@ class MineNote:
             ),
         )
 
-    
     def minecraft_pitch(self, pitch_deviation: float) -> float:
         """
         获取该音符在 Minecraft Playsound 指令中对应的音调参数
@@ -691,7 +700,7 @@ class SingleTrack(List[SingleNote]):
     @property
     def atmos_direction(self) -> SoundAtmos:
         """声像方位
-        
+
         该属性返回一个 SoundAtmos 对象，该对象包含声源距离和声像方位
         """
         return SoundAtmos(

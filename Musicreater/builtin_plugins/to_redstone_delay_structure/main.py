@@ -99,6 +99,9 @@ class TrackChainLayout:
     raw_offset_up: int
     """依音轨位置数据计算所得的 Y 向原始偏移"""
 
+    starter_front: int
+    """链的起点 Z 坐标（Z 轴正方向）"""
+
     length: int
     """链在延伸方向（Z 正方向）上的长度"""
 
@@ -110,6 +113,8 @@ class TrackChainLayout:
 
     offset_up: int = 0
     """归一化后的 Y 向偏移"""
+
+    # name: str = ""
 
 
 # TODO 该函数可以转移至 Musicreater.builtin_plugins.to_commands 插件内
@@ -239,15 +244,17 @@ class MusicExportToMcstructureWithRedstoneDelayPlugin(MusicOutputPluginBase):
             displacement_left, displacement_up, displacement_front = SoundAtmos(
                 distance=track.sound_distance,
                 azimuth=track.sound_position,
-            ).position_displacement
+            ).integer_position_displacement
 
             chain_layouts.append(
                 TrackChainLayout(
                     commands=commands,
-                    raw_offset_left=int(displacement_left + 0.5),
-                    raw_offset_up=int(displacement_up + 0.5),
+                    raw_offset_left=displacement_left,
+                    raw_offset_up=displacement_up,
+                    starter_front=displacement_front,
                     length=chain_length,
                     width=1,
+                    # name=track.name,
                 )
             )
 
@@ -273,25 +280,30 @@ class MusicExportToMcstructureWithRedstoneDelayPlugin(MusicOutputPluginBase):
         # 4. 计算结构尺寸，构建结构并铺设各链
         structure = Structure(
             size=(
-                max(layout.offset_left for layout in chain_layouts) * 2,
+                max(layout.offset_left for layout in chain_layouts) + 1,
                 max(layout.offset_up for layout in chain_layouts) + CHAIN_LAYER_COUNT,
-                max(layout.length for layout in chain_layouts),
+                max(layout.length + layout.starter_front for layout in chain_layouts),
             ),
             fill=Block("minecraft", "air", compability_version=COMPABILITY_VERSION_121),
             compability_version=COMPABILITY_VERSION_121,
         )
 
         for layout in chain_layouts:
-            print("正在铺设链：[{}, {}]".format(layout.offset_left, layout.offset_up), flush=True)
+            # print(
+            #     "正在铺设链：{}[{}, {}]".format(
+            #         layout.name, layout.offset_left, layout.offset_up
+            #     ),
+            #     flush=True,
+            # )
             lay_chain(
                 structure,
                 layout.commands,
-                origin=(layout.offset_left, layout.offset_up),
+                origin=(layout.offset_left, layout.offset_up, layout.starter_front),
                 odd_complement=config.odd_tick_complement_via_command_block,
                 base_block=config.base_block,
                 compability_version_=COMPABILITY_VERSION_121,
             )
-
+        # print("结构大小：{}".format(structure.size), flush=True)
         return structure
 
     def dump(

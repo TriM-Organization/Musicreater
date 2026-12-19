@@ -19,7 +19,7 @@ Terms & Conditions: License.md in the root directory
 
 from copy import deepcopy, copy
 from pathlib import Path
-from typing import Any, Dict, Generator, List, Optional, Tuple, Union, TypeVar
+from typing import Any, Dict, Generator, List, Optional, Tuple, Union, TypeVar, Sequence, SupportsInt
 
 T = TypeVar("T")
 
@@ -106,3 +106,13 @@ def volume_weight_to_sound_distance(
         return 48 * (
             1 - pow(10, (minimal_loadness - loadness) / 2000) * weight / max_weight
         )
+
+
+def true_round(number: float) -> int:
+    """
+    返回最接近的整数
+    """
+    if number >= 0:
+        return int(number + 0.5)
+    else:
+        return int(number - 0.5)

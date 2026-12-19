@@ -126,7 +126,7 @@ def measure_chain(
 def lay_chain(
     structure: Structure,
     commands: List[MineCommand],
-    origin: Tuple[int, int],
+    origin: Tuple[int, int, int],
     odd_complement: bool = True,
     base_block: str = "concrete",
     compability_version_: int = COMPABILITY_VERSION_121,
@@ -155,7 +155,7 @@ def lay_chain(
     commands: List[MineCommand]
         指令序列，须按时间顺序排列，其 ``delay`` 为各指令与前一指令的相对延迟
     origin: tuple[int, int]
-        链主线起点的 (x, y) 相对坐标，此 y 为链的底层所在之高度
+        链主线起点的 (x, y, z) 相对坐标，此 y 为链的底层所在之高度
     odd_complement: bool
         奇数游戏刻是否用命令方块自带的延迟刻数补足
     base_block: str
@@ -164,7 +164,8 @@ def lay_chain(
         结构的兼容版本代号
     """
 
-    x0, y0 = origin
+    # cursor_z: 链在延伸方向上下一可用格之索引
+    x0, y0, cursor_z = origin
 
     # 链沿 Z 轴正方向延伸，故中继器的输出与命令方块的正面均朝向 Z 轴正方向
     repeater_facing = 2
@@ -177,8 +178,6 @@ def lay_chain(
         "minecraft", "redstone_wire", compability_version=compability_version_
     )
 
-    cursor_z = 0
-    """延伸方向上下一可用格之索引"""
 
     last_main_z = -1
     """最近一个主方块所在格之索引，-1 表示链上尚无方块"""
