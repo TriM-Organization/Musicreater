@@ -689,6 +689,17 @@ class SingleTrack(List[SingleNote]):
         return self._sound_distance
 
     @property
+    def atmos_direction(self) -> SoundAtmos:
+        """声像方位
+        
+        该属性返回一个 SoundAtmos 对象，该对象包含声源距离和声像方位
+        """
+        return SoundAtmos(
+            distance=self.sound_distance,
+            azimuth=self.sound_position,
+        )
+
+    @property
     def note_amount(self) -> int:
         """音符数"""
         return len(self)
@@ -915,7 +926,7 @@ class SingleTrack(List[SingleNote]):
                 note_volume_weight=self.volume_weight,
                 is_persiced_time=self.is_high_time_precision,
                 is_percussive_note=self.is_percussive,
-                sound_position=SoundAtmos(self.sound_distance, self.sound_position),
+                sound_position=self.atmos_direction,
                 **{
                     item.value: argcrv.value_at(_note.precise_start_time)
                     for item in CurvableParam

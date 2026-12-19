@@ -23,7 +23,6 @@ from .main import (
 
 from .redstone_chain import (
     CHAIN_LAYER_COUNT,
-    CHAIN_TRACK_GAP,
     adjust_delay,
     measure_chain,
     lay_chain,
@@ -36,7 +35,6 @@ __all__ = [
     "MusicExportToMcstructureWithRedstoneDelayPlugin",
     # 红石链常量 这两个常量都是可以优化掉的
     "CHAIN_LAYER_COUNT",    # 红石链层数
-    "CHAIN_TRACK_GAP",      # 红石链轨道间隔
     # 红石链计算与铺设方法
     "adjust_delay",
     "measure_chain",

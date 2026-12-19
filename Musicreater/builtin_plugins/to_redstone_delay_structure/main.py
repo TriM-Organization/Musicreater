@@ -38,12 +38,11 @@ from Musicreater.builtin_plugins.to_commands.progressbar import mctick2timestr
 from Musicreater.builtin_plugins.to_commands.utils import get_accurate_deviation
 
 from Musicreater.builtin_plugins.mcstructure_common.constants import (
-    COMPABILITY_VERSION_119,
+    COMPABILITY_VERSION_121,
 )
 
 from .redstone_chain import (
     CHAIN_LAYER_COUNT,
-    CHAIN_TRACK_GAP,
     lay_chain,
     measure_chain,
 )
@@ -75,6 +74,11 @@ class RedstoneRepeaterChainExportConfig(PluginConfig):
     红石中继器下垫的基底方块
     """
 
+    seperator_block: str = "redstone_lamp"
+    """
+    红石中继器之间的分隔方块
+    """
+
     odd_tick_complement_via_command_block: bool = True
     """
     奇数游戏刻的延迟是否用命令方块自带的延迟刻数补足
@@ -83,16 +87,16 @@ class RedstoneRepeaterChainExportConfig(PluginConfig):
 
 
 @dataclass
-class _TrackChainLayout:
+class TrackChainLayout:
     """单个音轨红石链的布局信息"""
 
     commands: List[MineCommand]
     """该音轨的指令序列"""
 
-    raw_offset_x: int
+    raw_offset_left: int
     """依音轨位置数据计算所得的 X 向原始偏移"""
 
-    raw_offset_y: int
+    raw_offset_up: int
     """依音轨位置数据计算所得的 Y 向原始偏移"""
 
     length: int
@@ -101,13 +105,14 @@ class _TrackChainLayout:
     width: int
     """链在侧向（X 正方向）上的最大宽度"""
 
-    offset_x: int = 0
+    offset_left: int = 0
     """依防重叠规则分配并归一化后的 X 向起点偏移"""
 
-    offset_y: int = 0
+    offset_up: int = 0
     """归一化后的 Y 向偏移"""
 
 
+# TODO 该函数可以转移至 Musicreater.builtin_plugins.to_commands 插件内
 def _to_track_command_list(
     track: SingleTrack,
     config: RedstoneRepeaterChainExportConfig,
@@ -213,7 +218,7 @@ class MusicExportToMcstructureWithRedstoneDelayPlugin(MusicOutputPluginBase):
         """
 
         # 1. 生成各音轨的指令序列，并依音轨位置数据计算各链的原始偏移
-        chain_layouts: List[_TrackChainLayout] = []
+        chain_layouts: List[TrackChainLayout] = []
 
         for track in data.music_tracks:
 
@@ -231,18 +236,18 @@ class MusicExportToMcstructureWithRedstoneDelayPlugin(MusicOutputPluginBase):
                 continue
 
             # 音轨位置数据（声像方位）依此半径投影于空间，即得链的起点偏移
-            displacement_x, displacement_y, _ = SoundAtmos(
+            displacement_left, displacement_up, displacement_front = SoundAtmos(
                 distance=track.sound_distance,
                 azimuth=track.sound_position,
             ).position_displacement
 
             chain_layouts.append(
-                _TrackChainLayout(
+                TrackChainLayout(
                     commands=commands,
-                    raw_offset_x=round(displacement_x),
-                    raw_offset_y=round(displacement_y),
+                    raw_offset_left=int(displacement_left + 0.5),
+                    raw_offset_up=int(displacement_up + 0.5),
                     length=chain_length,
-                    width=chain_width,
+                    width=1,
                 )
             )
 
@@ -253,53 +258,38 @@ class MusicExportToMcstructureWithRedstoneDelayPlugin(MusicOutputPluginBase):
                 )
             )
 
-        # 2. 依声像的横向次序排布各链：
-        #    与已放置的链重叠者向侧向平移，链间始终保持空隙以防红石串扰
-        chain_layouts.sort(key=lambda layout: layout.raw_offset_x)
-
-        minimal_raw_offset_y = min(layout.raw_offset_y for layout in chain_layouts)
-
-        previous_end_x: Optional[int] = None
-        max_end_x = 0
-
+        # 最小的纵向位置
+        # 位置计算为相对位置
+        minimal_raw_offset_up = min(layout.raw_offset_up for layout in chain_layouts)
+        minimal_raw_offset_left = min(
+            layout.raw_offset_left for layout in chain_layouts
+        )
         for layout in chain_layouts:
-            layout.offset_x = (
-                layout.raw_offset_x
-                if previous_end_x is None
-                else max(
-                    layout.raw_offset_x,
-                    previous_end_x + CHAIN_TRACK_GAP + 1,
-                )
-            )
-            previous_end_x = layout.offset_x + layout.width - 1
-            max_end_x = max(max_end_x, previous_end_x)
-            layout.offset_y = layout.raw_offset_y - minimal_raw_offset_y
-
-        # 3. 归一化横向偏移，保证所有链的坐标皆落于结构之内
-        minimal_offset_x = chain_layouts[0].offset_x
-        for layout in chain_layouts:
-            layout.offset_x -= minimal_offset_x
-        max_end_x -= minimal_offset_x
+            # 纵向位置直接变为相对位置
+            layout.offset_up = layout.raw_offset_up - minimal_raw_offset_up
+            # 为什么不把横向位置也直接变呢？？？
+            layout.offset_left = layout.raw_offset_left - minimal_raw_offset_left
 
         # 4. 计算结构尺寸，构建结构并铺设各链
         structure = Structure(
             size=(
-                max_end_x + 1,
-                max(layout.offset_y for layout in chain_layouts) + CHAIN_LAYER_COUNT,
+                max(layout.offset_left for layout in chain_layouts) * 2,
+                max(layout.offset_up for layout in chain_layouts) + CHAIN_LAYER_COUNT,
                 max(layout.length for layout in chain_layouts),
             ),
-            fill=Block("minecraft", "air", compability_version=COMPABILITY_VERSION_119),
-            compability_version=COMPABILITY_VERSION_119,
+            fill=Block("minecraft", "air", compability_version=COMPABILITY_VERSION_121),
+            compability_version=COMPABILITY_VERSION_121,
         )
 
         for layout in chain_layouts:
+            print("正在铺设链：[{}, {}]".format(layout.offset_left, layout.offset_up), flush=True)
             lay_chain(
                 structure,
                 layout.commands,
-                origin=(layout.offset_x, layout.offset_y),
+                origin=(layout.offset_left, layout.offset_up),
                 odd_complement=config.odd_tick_complement_via_command_block,
                 base_block=config.base_block,
-                compability_version_=COMPABILITY_VERSION_119,
+                compability_version_=COMPABILITY_VERSION_121,
             )
 
         return structure

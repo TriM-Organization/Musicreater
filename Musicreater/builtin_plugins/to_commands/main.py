@@ -42,6 +42,14 @@ from .utils import get_accurate_deviation
 #     execute_command_head: str = "execute as {} at @s positioned ~ ~ ~ run "
 
 
+
+"""
+TODO QUESTION
+
+见 [TO-DO 文档](../../../../TO-DO.md)
+"""
+
+
 @dataclass
 class MineCommand:
     """存储单个指令的类"""
@@ -94,6 +102,7 @@ class MineCommand:
 
 
 
+# 该插件应自 to_redstone_delay_structure 插件中转移过来
 @library_plugin("track_to_command_plugin")
 class TrackNotesConvert2CommandPlugin(LibraryPluginBase):
     metainfo = PluginMetaInformation(
@@ -114,7 +123,7 @@ class NoteDataConvert2CommandPlugin(LibraryPluginBase):
     """
     音符数据的基岩版指令支持-全曲
     """
-    
+
     metainfo = PluginMetaInformation(
         name="音符数据的基岩版指令支持-全曲",
         author="金羿、玉衡Alioth",

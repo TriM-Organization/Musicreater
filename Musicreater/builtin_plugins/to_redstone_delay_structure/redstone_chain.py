@@ -36,12 +36,6 @@ CHAIN_LAYER_COUNT = 3
 底层为垫起中继器的基底方块，中层为命令方块与红石中继器，顶层为传导信号的红石粉
 """
 
-CHAIN_TRACK_GAP = 1
-"""
-相邻两条链之间保留的空隙格数，用以避免红石信号在链与链之间串扰
-"""
-
-
 def adjust_delay(delay: int, odd_complement: bool = True) -> int:
     """
     计算一条指令实际可用的延迟

@@ -26,6 +26,7 @@ RES.txt
 /fcwslib
 test_lyric-mido.py
 test_doing_things*
+test-*.*
 TEST-*.*
 
 # Copyrighted
