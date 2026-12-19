@@ -106,10 +106,10 @@ class TrackChainLayout:
     """链在延伸方向（Z 正方向）上的长度"""
 
     width: int
-    """链在侧向（X 正方向）上的最大宽度"""
+    """链在侧向（X 正方向）上的最大宽度，即最大和弦数"""
 
     offset_left: int = 0
-    """依防重叠规则分配并归一化后的 X 向起点偏移"""
+    """归一化后的 X 向起点偏移"""
 
     offset_up: int = 0
     """归一化后的 Y 向偏移"""
@@ -253,7 +253,7 @@ class MusicExportToMcstructureWithRedstoneDelayPlugin(MusicOutputPluginBase):
                     raw_offset_up=displacement_up,
                     starter_front=displacement_front,
                     length=chain_length,
-                    width=1,
+                    width=chain_width,
                     # name=track.name,
                 )
             )
@@ -280,7 +280,8 @@ class MusicExportToMcstructureWithRedstoneDelayPlugin(MusicOutputPluginBase):
         # 4. 计算结构尺寸，构建结构并铺设各链
         structure = Structure(
             size=(
-                max(layout.offset_left for layout in chain_layouts) + 1,
+                # X 向须计入和弦侧向宽度，以容纳全部方块（非链间防重叠）
+                max(layout.offset_left + layout.width for layout in chain_layouts),
                 max(layout.offset_up for layout in chain_layouts) + CHAIN_LAYER_COUNT,
                 max(layout.length + layout.starter_front for layout in chain_layouts),
             ),
@@ -301,9 +302,10 @@ class MusicExportToMcstructureWithRedstoneDelayPlugin(MusicOutputPluginBase):
                 origin=(layout.offset_left, layout.offset_up, layout.starter_front),
                 odd_complement=config.odd_tick_complement_via_command_block,
                 base_block=config.base_block,
+                seperator_block=config.seperator_block,
                 compability_version_=COMPABILITY_VERSION_121,
             )
-        # print("结构大小：{}".format(structure.size), flush=True)
+        print("结构大小：{}".format(structure.size), flush=True)
         return structure
 
     def dump(
