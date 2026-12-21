@@ -19,7 +19,7 @@ Terms & Conditions: License.md in the root directory
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
-from typing import Iterator, List, Optional
+from typing import Iterator, List, Literal
 
 from TrimMCStruct import Block, Structure
 
@@ -41,11 +41,7 @@ from Musicreater.builtin_plugins.mcstructure_common.constants import (
     COMPABILITY_VERSION_121,
 )
 
-from .redstone_chain import (
-    CHAIN_LAYER_COUNT,
-    lay_chain,
-    measure_chain,
-)
+from .redstone_chain import lay_chain, measure_chain, make_axis_frame
 
 
 @dataclass
@@ -85,6 +81,16 @@ class RedstoneRepeaterChainExportConfig(PluginConfig):
     若为否，则就近取整至偶数游戏刻，全部延迟均由红石中继器实现
     """
 
+    expand_axis: Literal["Z+", "z+", "X+", "x+", "Z-", "z-", "x-", "X-"] = "z+"
+    """
+    向前延展的轴方向
+    """
+
+    reverse_left_to_right: bool = False
+    """
+    是否反转左右方向
+    """
+
 
 @dataclass
 class TrackChainLayout:
@@ -93,28 +99,20 @@ class TrackChainLayout:
     commands: List[MineCommand]
     """该音轨的指令序列"""
 
-    raw_offset_left: int
-    """依音轨位置数据计算所得的 X 向原始偏移"""
-
-    raw_offset_up: int
-    """依音轨位置数据计算所得的 Y 向原始偏移"""
-
-    starter_front: int
-    """链的起点 Z 坐标（Z 轴正方向）"""
-
     length: int
     """链在延伸方向（Z 正方向）上的长度"""
 
     width: int
     """链在侧向（X 正方向）上的最大宽度，即最大和弦数"""
 
-    offset_left: int = 0
-    """归一化后的 X 向起点偏移"""
+    offset_left: int
+    """左侧坐标偏移量"""
 
-    offset_up: int = 0
-    """归一化后的 Y 向偏移"""
+    offset_up: int
+    """向上坐标偏移量"""
 
-    # name: str = ""
+    offset_front: int
+    """向前坐标偏移量"""
 
 
 # TODO 该函数可以转移至 Musicreater.builtin_plugins.to_commands 插件内
@@ -222,7 +220,7 @@ class MusicExportToMcstructureWithRedstoneDelayPlugin(MusicOutputPluginBase):
             转换所得的结构
         """
 
-        # 1. 生成各音轨的指令序列，并依音轨位置数据计算各链的原始偏移
+        # 生成各音轨的指令序列，并依音轨位置数据计算各链的原始偏移
         chain_layouts: List[TrackChainLayout] = []
 
         for track in data.music_tracks:
@@ -241,7 +239,7 @@ class MusicExportToMcstructureWithRedstoneDelayPlugin(MusicOutputPluginBase):
                 continue
 
             # 音轨位置数据（声像方位）依此半径投影于空间，即得链的起点偏移
-            displacement_left, displacement_up, displacement_front = SoundAtmos(
+            __displacement_left, __displacement_up, __displacement_front = SoundAtmos(
                 distance=track.sound_distance,
                 azimuth=track.sound_position,
             ).integer_position_displacement
@@ -249,9 +247,9 @@ class MusicExportToMcstructureWithRedstoneDelayPlugin(MusicOutputPluginBase):
             chain_layouts.append(
                 TrackChainLayout(
                     commands=commands,
-                    raw_offset_left=displacement_left,
-                    raw_offset_up=displacement_up,
-                    starter_front=displacement_front,
+                    offset_left=__displacement_left,
+                    offset_up=__displacement_up,
+                    offset_front=__displacement_front,
                     length=chain_length,
                     width=chain_width,
                     # name=track.name,
@@ -265,41 +263,61 @@ class MusicExportToMcstructureWithRedstoneDelayPlugin(MusicOutputPluginBase):
                 )
             )
 
-        # 最小的纵向位置
-        # 位置计算为相对位置
-        minimal_raw_offset_up = min(layout.raw_offset_up for layout in chain_layouts)
-        minimal_raw_offset_left = min(
-            layout.raw_offset_left for layout in chain_layouts
-        )
-        for layout in chain_layouts:
-            # 纵向位置直接变为相对位置
-            layout.offset_up = layout.raw_offset_up - minimal_raw_offset_up
-            # 为什么不把横向位置也直接变呢？？？
-            layout.offset_left = layout.raw_offset_left - minimal_raw_offset_left
+        # 轴向框架：由 expand_axis 决定「前」（延伸方向）与「左」，「上」恒为 +Y
+        axis = make_axis_frame(config.expand_axis)
+        reverse = config.reverse_left_to_right
 
-        # 4. 计算结构尺寸，构建结构并铺设各链
+        # 声像原始偏移归一化（left/up/front 各自减去最小值，使皆非负）
+        minimal_offset_up = min(layout.offset_up for layout in chain_layouts)
+        minimal_offset_left = min(layout.offset_left for layout in chain_layouts)
+        minimal_offset_front = min(layout.offset_front for layout in chain_layouts)
+        for layout in chain_layouts:
+            layout.offset_up -= minimal_offset_up
+            layout.offset_left -= minimal_offset_left
+            layout.offset_front -= minimal_offset_front - 1
+
+        # 声像「左」映射到逻辑「左」：正常同向，reverse_left_to_right 时翻转为右
+        def logical_left(layout: TrackChainLayout) -> int:
+            return -layout.offset_left if reverse else layout.offset_left
+
+        # 逻辑包围盒：左（含和弦侧向宽度）、上（含三层）、前（含引线与网格长度）
+        min_left = min(logical_left(layout) for layout in chain_layouts)
+        max_left = max(
+            logical_left(layout) + layout.width - 1 for layout in chain_layouts
+        )
+        max_up = max(layout.offset_up for layout in chain_layouts)
+        max_front = max(
+            layout.offset_front + layout.length - 1 for layout in chain_layouts
+        )
+
+        size = [0, 0, 0]
+        size[axis.left_axis] = max_left - min_left + 1
+        size[1] = max_up + 3
+        size[axis.front_axis] = max_front + 1
+
         structure = Structure(
-            size=(
-                # X 向须计入和弦侧向宽度，以容纳全部方块（非链间防重叠）
-                max(layout.offset_left + layout.width for layout in chain_layouts),
-                max(layout.offset_up for layout in chain_layouts) + CHAIN_LAYER_COUNT,
-                max(layout.length + layout.starter_front for layout in chain_layouts),
-            ),
+            size=tuple(size),  # type: ignore[arg-type]
             fill=Block("minecraft", "air", compability_version=COMPABILITY_VERSION_121),
             compability_version=COMPABILITY_VERSION_121,
         )
 
         for layout in chain_layouts:
-            # print(
-            #     "正在铺设链：{}[{}, {}]".format(
-            #         layout.name, layout.offset_left, layout.offset_up
-            #     ),
-            #     flush=True,
-            # )
+            # 入口平面锚点：本链逻辑 (左偏移, 上偏移, 前=0) 的结构坐标
+            left_norm = logical_left(layout) - min_left
+            anchor = [0, 0, 0]
+            anchor[axis.left_axis] = left_norm * axis.left_sign + (
+                size[axis.left_axis] - 1 if axis.left_sign < 0 else 0
+            )
+            anchor[1] = layout.offset_up
+            anchor[axis.front_axis] = (
+                size[axis.front_axis] - 1 if axis.front_sign < 0 else 0
+            )
             lay_chain(
                 structure,
                 layout.commands,
-                origin=(layout.offset_left, layout.offset_up, layout.starter_front),
+                origin=tuple(anchor),  # type: ignore[arg-type]
+                axis=axis,
+                lead_in=layout.offset_front,
                 odd_complement=config.odd_tick_complement_via_command_block,
                 base_block=config.base_block,
                 seperator_block=config.seperator_block,

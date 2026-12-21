@@ -73,7 +73,7 @@ def commands_to_structure(
     compability_version_: int = COMPABILITY_VERSION_119,
 ):
     """
-    由指令列表生成(纯指令方块)结构
+    由指令列表生成（纯指令方块）结构
 
     Parameters
     ------------
@@ -193,22 +193,22 @@ def commands_to_redstone_delay_structure(
     Structure, tuple[int, int, int], tuple[int, int, int]
         结构类, 结构占用大小, 终点坐标
     """
-    if axis_ in ["z+", "Z+"]:
+    if axis_ in ("z+", "Z+"):
         extensioon_direction = z
         aside_direction = x
         repeater_facing = 2
         forward = True
-    elif axis_ in ["z-", "Z-"]:
+    elif axis_ in ("z-", "Z-"):
         extensioon_direction = z
         aside_direction = x
         repeater_facing = 0
         forward = False
-    elif axis_ in ["x+", "X+"]:
+    elif axis_ in ("x+", "X+"):
         extensioon_direction = x
         aside_direction = z
         repeater_facing = 3
         forward = True
-    elif axis_ in ["x-", "X-"]:
+    elif axis_ in ("x-", "X-"):
         extensioon_direction = x
         aside_direction = z
         repeater_facing = 1

@@ -20,7 +20,7 @@ from typing import Tuple
 
 from TrimMCStruct import Block, TAG_Byte, TAG_Long
 
-from .constants import COMPABILITY_VERSION_119
+from .constants import COMPABILITY_VERSION_121, COMPABILITY_VERSION_119
 
 
 def form_note_block_in_NBT_struct(
@@ -28,7 +28,7 @@ def form_note_block_in_NBT_struct(
     coordinate: Tuple[int, int, int],
     instrument: str = "note.harp",
     powered: bool = False,
-    compability_version_number: int = COMPABILITY_VERSION_119,
+    compability_version_number: int = COMPABILITY_VERSION_121,
 ) -> Block:
     """
     生成音符盒方块
@@ -74,7 +74,7 @@ def form_note_block_in_NBT_struct(
 def form_repeater_in_NBT_struct(
     delay: int,
     facing: int,
-    compability_version_number: int = COMPABILITY_VERSION_119,
+    compability_version_number: int = COMPABILITY_VERSION_121,
 ) -> Block:
     """
     生成中继器方块
@@ -118,7 +118,7 @@ def form_command_block_in_NBT_struct(
     customName: str = "",
     executeOnFirstTick: bool = False,
     trackOutput: bool = True,
-    compability_version_number: int = COMPABILITY_VERSION_119,
+    compability_version_number: int = COMPABILITY_VERSION_121,
 ) -> Block:
     """
     使用指定参数生成指令方块

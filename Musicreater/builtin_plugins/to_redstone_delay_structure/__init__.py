@@ -22,10 +22,11 @@ from .main import (
 )
 
 from .redstone_chain import (
-    CHAIN_LAYER_COUNT,
     adjust_delay,
     measure_chain,
     lay_chain,
+    make_axis_frame,
+    ChainAxisFrame,
 )
 
 __all__ = [
@@ -33,10 +34,11 @@ __all__ = [
     "RedstoneRepeaterChainExportConfig",
     # 插件主类
     "MusicExportToMcstructureWithRedstoneDelayPlugin",
-    # 红石链常量 这两个常量都是可以优化掉的
-    "CHAIN_LAYER_COUNT",    # 红石链层数
     # 红石链计算与铺设方法
     "adjust_delay",
     "measure_chain",
     "lay_chain",
+    # 轴向框架
+    "make_axis_frame",
+    "ChainAxisFrame",
 ]
