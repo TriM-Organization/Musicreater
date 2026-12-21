@@ -5,8 +5,8 @@
 """
 
 """
-版权所有 © 2026 金羿、玉衡Alioth
-Copyright © 2026 Eilles, YuhengAlioth
+版权所有 © 2026 金羿
+Copyright © 2026 Eilles
 
 开源相关声明请见 仓库根目录下的 License.md
 Terms & Conditions: License.md in the root directory
@@ -19,6 +19,7 @@ Terms & Conditions: License.md in the root directory
 from .main import (
     RedstoneRepeaterChainExportConfig,
     MusicExportToMcstructureWithRedstoneDelayPlugin,
+    MusicExportToMcpackWithRedstoneDelayPlugin,
 )
 
 from .redstone_chain import (
@@ -29,11 +30,17 @@ from .redstone_chain import (
     ChainAxisFrame,
 )
 
+from .addon import (
+    iter_structure_slices,
+    write_addon,
+)
+
 __all__ = [
     # 插件配置类
     "RedstoneRepeaterChainExportConfig",
     # 插件主类
     "MusicExportToMcstructureWithRedstoneDelayPlugin",
+    "MusicExportToMcpackWithRedstoneDelayPlugin",
     # 红石链计算与铺设方法
     "adjust_delay",
     "measure_chain",
@@ -41,4 +48,7 @@ __all__ = [
     # 轴向框架
     "make_axis_frame",
     "ChainAxisFrame",
+    # 附加包打包与自动加载
+    "iter_structure_slices",
+    "write_addon",
 ]

@@ -196,7 +196,9 @@ def form_command_block_in_NBT_struct(
                 "TickDelay": tickDelay,
                 "TrackOutput": trackOutput,
                 "Version": (
-                    25 if compability_version_number <= COMPABILITY_VERSION_119 else 43
+                    25
+                    if compability_version_number <= COMPABILITY_VERSION_119
+                    else 43  # 为什么这里是 119
                 ),
                 "auto": alwaysRun,
                 "conditionMet": False,  # 是否已经满足条件
@@ -207,7 +209,7 @@ def form_command_block_in_NBT_struct(
                 "x": coordinate[0],
                 "y": coordinate[1],
                 "z": coordinate[2],
-            }  # type: ignore
+            }  # pyright: ignore[reportArgumentType]
         },
         compability_version=compability_version_number,
     )

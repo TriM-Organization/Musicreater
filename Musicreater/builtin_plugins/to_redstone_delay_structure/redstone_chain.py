@@ -5,8 +5,8 @@
 """
 
 """
-版权所有 © 2026 金羿、玉衡Alioth
-Copyright © 2026 Eilles, YuhengAlioth
+版权所有 © 2026 金羿
+Copyright © 2026 Eilles
 
 开源相关声明请见 仓库根目录下的 License.md
 Terms & Conditions: License.md in the root directory
@@ -30,7 +30,6 @@ from Musicreater.builtin_plugins.mcstructure_common.blocks import (
 from Musicreater.builtin_plugins.mcstructure_common.constants import (
     COMPABILITY_VERSION_121,
 )
-
 
 
 @dataclass
@@ -63,13 +62,17 @@ class ChainAxisFrame:
     command_facing: int
     """命令方块朝向特殊值（正面朝「前」）"""
 
-    def front_coord(self, anchor: Tuple[int, int, int], front: int) -> Tuple[int, int, int]:
+    def front_coord(
+        self, anchor: Tuple[int, int, int], front: int
+    ) -> Tuple[int, int, int]:
         """自锚点沿「前」推进 front 格后的结构坐标"""
         coord = list(anchor)
         coord[self.front_axis] += front * self.front_sign
         return tuple(coord)  # type: ignore[return-value]
 
-    def left_coord(self, anchor: Tuple[int, int, int], aside: int) -> Tuple[int, int, int]:
+    def left_coord(
+        self, anchor: Tuple[int, int, int], aside: int
+    ) -> Tuple[int, int, int]:
         """自锚点沿「左」推进 aside 格后的结构坐标"""
         coord = list(anchor)
         coord[self.left_axis] += aside * self.left_sign
@@ -101,7 +104,9 @@ def make_axis_frame(expand_axis: str) -> ChainAxisFrame:
     elif axis_ == "x-":
         front_axis, front_sign = 0, -1
     else:
-        raise ValueError("expand_axis({}) 参数错误，须为 z+/z-/x+/x-。".format(expand_axis))
+        raise ValueError(
+            "expand_axis({}) 参数错误，须为 z+/z-/x+/x-。".format(expand_axis)
+        )
 
     # 左 = 上 × 前，其中 上 = (0, 1, 0)；前向量仅 front_axis 分量非零
     # 叉积 (0,1,0) × (fx,0,fz) = (fz, 0, -fx)；面向 +Z 时得 +X（东），即左
@@ -126,7 +131,6 @@ def make_axis_frame(expand_axis: str) -> ChainAxisFrame:
         repeater_facing=repeater_facing,
         command_facing=command_facing,
     )
-
 
 
 def adjust_delay(delay: int, odd_complement: bool = True) -> int:

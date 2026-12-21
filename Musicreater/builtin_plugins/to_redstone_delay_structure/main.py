@@ -5,8 +5,8 @@
 """
 
 """
-版权所有 © 2026 金羿、玉衡Alioth
-Copyright © 2026 Eilles, YuhengAlioth
+版权所有 © 2026 金羿
+Copyright © 2026 Eilles
 
 开源相关声明请见 仓库根目录下的 License.md
 Terms & Conditions: License.md in the root directory
@@ -19,7 +19,7 @@ Terms & Conditions: License.md in the root directory
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
-from typing import Iterator, List, Literal
+from typing import BinaryIO, Iterator, List, Literal
 
 from TrimMCStruct import Block, Structure
 
@@ -42,6 +42,7 @@ from Musicreater.builtin_plugins.mcstructure_common.constants import (
 )
 
 from .redstone_chain import lay_chain, measure_chain, make_axis_frame
+from .addon import write_addon
 
 
 @dataclass
@@ -89,6 +90,22 @@ class RedstoneRepeaterChainExportConfig(PluginConfig):
     reverse_left_to_right: bool = False
     """
     是否反转左右方向
+    """
+
+    segment_length: int = 64
+    """
+    打包为行为包时，沿「前」轴切分每一段的长度（格）
+    默认 64 格，可使每段结构落在玩家周围的加载区域内
+    """
+
+    behaviour_pack_name: str = ""
+    """
+    行为包名称；留空则使用乐曲名称
+    """
+
+    function_namespace: str = "mscr"
+    """
+    行为包中自动加载函数所在的命名空间（functions/<命名空间>/）
     """
 
 
@@ -341,7 +358,7 @@ class MusicExportToMcstructureWithRedstoneDelayPlugin(MusicOutputPluginBase):
             待导出的整首音乐
         file_path: Path
             输出文件路径
-        config: RedstoneDelayExportConfig
+        config: RedstoneRepeaterChainExportConfig
             插件配置
         """
 
@@ -377,6 +394,104 @@ class MusicExportToMcstructureWithRedstoneDelayPlugin(MusicOutputPluginBase):
 
         b_out = BytesIO()
         structure.dump(b_out)
+        b_out.seek(0)
+
+        while _bytes := b_out.read(65536):
+            yield _bytes
+
+
+@music_output_plugin("music_to_mcpack_in_redstone_delay_plugin")
+class MusicExportToMcpackWithRedstoneDelayPlugin(MusicOutputPluginBase):
+    """
+    导出全曲至行为包（附加包文件、红石中继器播放器）
+    """
+
+    metainfo = PluginMetaInformation(
+        name="导出全曲至行为包（附加包文件、红石中继器播放器）",
+        author="金羿",
+        description="将音·创 v3 的整首音乐数据，以红石中继器延迟的播放形式，导出为基岩版 MCPACK 行为包：将结构沿「前」轴切片为多段并通过自动加载函数逐段载入；导入时站在基准点执行 /function <命名空间>/load",
+        version=(0, 0, 1),
+        type=PluginTypes.FUNCTION_MUSIC_EXPORT,
+        license="Same as Musicreater",
+        dependencies=("notedata_to_command_plugin", "mcstructure_common_lib"),
+    )
+
+    supported_formats = ("MCPACK",)
+
+    @staticmethod
+    def _export_addon(
+        data: SingleMusic,
+        config: RedstoneRepeaterChainExportConfig,
+        target: BinaryIO,
+    ) -> None:
+        """
+        生成行为包并流式写入目标流
+
+        复用 mcstructure 导出插件的转换逻辑得到整块结构，再沿「前」轴切片、
+        生成自动加载函数并直接写入 zip 流。
+        """
+
+        structure = MusicExportToMcstructureWithRedstoneDelayPlugin._go_convertion(
+            data, config
+        )
+        axis = make_axis_frame(config.expand_axis)
+        write_addon(
+            target,
+            structure,
+            axis=axis,
+            segment_length=config.segment_length,
+            music_name=data.music_name,
+            pack_name=config.behaviour_pack_name,
+            namespace=config.function_namespace,
+        )
+
+    def dump(
+        self,
+        data: SingleMusic,
+        file_path: Path,
+        config: RedstoneRepeaterChainExportConfig,
+    ) -> None:
+        """
+        将整首音乐导出为行为包（.mcpack）
+
+        Parameters
+        ------------
+        data: SingleMusic
+            待导出的整首音乐
+        file_path: Path
+            输出文件路径（.mcpack）
+        config: RedstoneRepeaterChainExportConfig
+            插件配置
+        """
+
+        file_path.parent.mkdir(parents=True, exist_ok=True)
+
+        with file_path.open("wb") as f:
+            self._export_addon(data, config, f)
+
+    def stream_dump(
+        self,
+        data: SingleMusic,
+        config: RedstoneRepeaterChainExportConfig,
+    ) -> Iterator[bytes]:
+        """
+        将整首音乐导出为行为包（.mcpack）字节流
+
+        Parameters
+        ------------
+        data: SingleMusic
+            待导出的整首音乐
+        config: RedstoneRepeaterChainExportConfig
+            插件配置
+
+        迭代
+        ----
+        bytes
+            分块导出的二进制字节串
+        """
+
+        b_out = BytesIO()
+        self._export_addon(data, config, b_out)
         b_out.seek(0)
 
         while _bytes := b_out.read(65536):
